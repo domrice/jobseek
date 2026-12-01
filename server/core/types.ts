@@ -132,7 +132,7 @@ export const rescoreInputSchema = z.object({
    * and on a two-model machine it is the only second opinion the fast tier's own tag can give.
    * That is the whole of the cascade: a fast pass over everything, then a deliberate deep pass over
    * the band where the fast model is not trusted to rank. It is also the only way to re-judge
-   * anything — nothing else invalidates a stored verdict.
+   * anything — nothing else invalidates a stored verdict — and it does so once: a deep verdict is final.
    *
    * Refined rather than left as a bare tuple, because `[80, 20]` parses fine and selects nothing —
    * which reads as "the band is empty" instead of "the band is backwards".

@@ -15,13 +15,13 @@ import type { NormalizedJob, ProgressFn, RescoreInput, RescoreResult } from './t
  *
  * Keyword scoring is the whole of it unless `useLlm` is set. The LLM half has an age cap, because
  * it spends, and only ever judges what carries no verdict: nothing invalidates a stored verdict —
- * not a CV edit, not a keyword edit, not a prompt bump. Re-judging is the deep pass's job alone.
+ * not a CV edit, not a keyword edit, not a prompt bump. Re-judging is the deep pass's job alone, once.
  *
  * This is also both tiers of the cascade, which is why there is no second function: `input.band`
  * swaps one clause of the candidate filter and nothing else. Absent it is tier 1 — judge everything
  * eligible that is unjudged, normally with the fast model. Present it is tier 2 — re-judge only the
  * rows whose fast verdict landed in that band, under a (model, thinking) configuration that did not
- * produce it.
+ * produce it. A deep verdict is never re-judged.
  */
 export async function rescoreProfile(
   profileId: number,
@@ -82,8 +82,9 @@ export async function rescoreProfile(
         if (w.job.lastSeenAt < cutoff) return false
         if (tooOldToJudge(w.job.postedAt, scoredAt)) return false
         if (input.band) {
-          // Tier 2: in band, judged under a different (model, think); null think = off.
-          if (w.llm?.llmScore == null) return false
+          // Tier 2: a fast verdict in band, judged under a different (model, think); null think = off.
+          // A deep verdict is final, whatever configuration the controls hold now.
+          if (w.llm?.llmScore == null || w.llm.llmDeep) return false
           if (w.llm.llmScore < input.band[0] || w.llm.llmScore > input.band[1]) return false
           if (w.llm.llmModel === provider.model && (w.llm.llmThink ?? 'off') === provider.think) return false
         } else {
@@ -115,7 +116,11 @@ export async function rescoreProfile(
       const fresh = judged.fresh.get(w.hash)
       if (!fresh) continue
       const detail = fresh.llmDetail!
-      w.llm = { ...fresh, llmDetail: { ...detail, tools: detail.tools ?? w.llm?.llmDetail?.tools } }
+      w.llm = {
+        ...fresh,
+        llmDeep: !!input.band,
+        llmDetail: { ...detail, tools: detail.tools ?? w.llm?.llmDetail?.tools },
+      }
     }
   }
 

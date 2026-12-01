@@ -329,14 +329,13 @@ it('re-judges only the band, only for a model that did not write the verdict', a
   expect(outside.called).not.toContain('twin-a')
   expect(row(twinA, llmProfile).llmScore).toBe(88)
 
-  // The footgun, pinned deliberately: "different model" is the only test, so a deep pass run with
-  // the *fast* model after a deep pass has already landed will re-judge the band downwards. There
-  // is no notion of which model is better in the code, and inventing a tier ranking to guard one
-  // misclick would be more config than the misclick costs — clicking again with the deep model
-  // repairs it.
-  const misfire = fakeProvider('fast-model', 1)
-  expect((await rescoreProfile(llmProfile, { useLlm: true, band: [40, 100] }, misfire)).llmScored).toBeGreaterThan(0)
-  expect(row(twinA, llmProfile).llmScore).toBe(1)
+  // A deep verdict is final: a later deep pass under any other configuration — another model, the
+  // thinking toggle reset by a page reload — spends nothing on it.
+  for (const p of [fakeProvider('fast-model', 1), fakeProvider('deep-model', 1, 'on')]) {
+    expect((await rescoreProfile(llmProfile, { useLlm: true, band: [40, 100] }, p)).llmScored).toBe(0)
+    expect(p.called).toEqual([])
+  }
+  expect(row(twinA, llmProfile).llmScore).toBe(88)
 })
 
 // The other half of tier 2's identity. Without it a machine holding one model has no deep tier at
@@ -484,10 +483,11 @@ it('states the same deep selection at rest that a deep pass reports after it', a
   const deep = await rescoreProfile(llmProfile, { useLlm: true, band }, fakeProvider('deep-model', 80))
   expect(before.deep!.ready).toBe(deep.llmScored)
 
-  // And a second identical pass is free, which the readout says before the click rather than after:
-  // the configuration that produced every band row is now the selected one.
+  // And a second pass is free, under this configuration or any other, which the readout says before
+  // the click rather than after: every band row is now a deep verdict.
   const after = scoringDebt(llmProfile, cfg)
   expect(after.deep).toEqual({ judged: deep.llmScored, ready: 0 })
+  expect(scoringDebt(llmProfile, { ...cfg, think: 'on' }).deep).toEqual({ judged: deep.llmScored, ready: 0 })
   const again = await rescoreProfile(llmProfile, { useLlm: true, band }, fakeProvider('deep-model', 80))
   expect(again.llmScored).toBe(0)
 

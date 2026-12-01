@@ -193,16 +193,15 @@ export function scoringDebt(
     and (${jobs.postedAt} is null or ${jobs.postedAt} >= ${postedCutoff})`
   /**
    * Tier 2's two counts, mirroring `rescoreProfile`'s band clause in SQL exactly as `ready` mirrors
-   * tier 1's: a verdict inside the range, produced under a configuration that is *not* the one
-   * selected now. `is not` rather than `<>` because it is SQLite's null-safe comparison, and
-   * `llmModel` is null on rows written before the column — those must count as "some other
-   * configuration", not vanish into a null.
+   * tier 1's: every deep verdict, and the fast verdicts inside the range produced under a
+   * configuration that is *not* the one selected now. `is not` rather than `<>` because it is
+   * SQLite's null-safe comparison, and `llmModel` is null on rows written before the column — those
+   * must count as "some other configuration", not vanish into a null.
    */
   const deepCols = deep
     ? sql`,
-      count(distinct case when v.model is ${deep.model} and v.think is ${deep.think}
-        then ${jobs.contentHash} end) as deepJudged,
-      count(distinct case when v.score is not null
+      count(distinct case when v.deep then ${jobs.contentHash} end) as deepJudged,
+      count(distinct case when v.score is not null and not coalesce(v.deep, 0)
         and v.score >= ${deep.min} and v.score <= ${deep.max}
         and (v.model is not ${deep.model} or v.think is not ${deep.think})
         and ${fresh}
@@ -225,7 +224,8 @@ export function scoringDebt(
       select ${jobScores.contentHash} as hash,
         max(${jobScores.llmScore}) as score,
         max(${jobScores.llmModel}) as model,
-        max(coalesce(${jobScores.llmThink}, 'off')) as think
+        max(coalesce(${jobScores.llmThink}, 'off')) as think,
+        max(${jobScores.llmDeep}) as deep
       from ${jobScores}
       where ${jobScores.profileId} = ${profileId} and ${jobScores.llmScore} is not null
       group by ${jobScores.contentHash}

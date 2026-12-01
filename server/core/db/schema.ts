@@ -91,6 +91,11 @@ export const jobScores = sqliteTable(
      * written before the column existed, read as `off` — the default every one of them ran under.
      */
     llmThink: text('llm_think').$type<ThinkLevel>(),
+    /**
+     * Written by the deep pass. A deep verdict is final: no later deep pass selects it. Null (the
+     * pipeline, older rows) and false (tier 1) both mean a fast verdict, hence the `coalesce` readers.
+     */
+    llmDeep: integer('llm_deep', { mode: 'boolean' }),
     llmPromptVersion: text('llm_prompt_version'),
     /**
      * When *the verdict* was produced — the only column that answers that. `scoredAt` cannot: a

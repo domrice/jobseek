@@ -340,6 +340,8 @@ export const seed = () =>
           // deep pass now selects on — an edge case in the same sense as the null postedAt and the
           // 6000-character description, not filler.
           llmThink: llm ? (i % 2 ? 'on' : 'off') : null,
+          // The thinking rows double as deep verdicts, so the deep count is not always 0.
+          llmDeep: llm ? i % 2 === 1 : null,
           llmPromptVersion: llm ? 'v1' : null,
           llmScoredAt: llm ? BASE : null,
           finalScore: llm?.score ?? keywordScore,

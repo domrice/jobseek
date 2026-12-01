@@ -19,6 +19,7 @@ const llmKeys = [
   'llmDetail',
   'llmModel',
   'llmThink',
+  'llmDeep',
   'llmPromptVersion',
   'llmScoredAt',
   'explanation',
