@@ -87,6 +87,7 @@ export const employers: Employer[] = [
   { company: 'BLP Digital', platform: 'ashby', token: 'blp-digital' },
   { company: 'Exclaim Robotics', platform: 'ashby', token: 'exclaim' },
   { company: 'Applied Intuition', platform: 'ashby', token: 'applied' },
+  { company: 'Flink Robotics', platform: 'ashby', token: 'flink' },
   { company: 'GetYourGuide', platform: 'ashby', token: 'getyourguide' }, // left Greenhouse 2026
 
   { company: 'SwissPeak Partners', platform: 'recruitee', token: 'swisspeakpartnersgmbh' },
